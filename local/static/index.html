@@ -1,0 +1,394 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>HTML → MP4 Studio</title>
+<style>
+:root{
+  --bg:#f4f6f9; --panel:#fff; --ink:#1b2733; --muted:#6b7886; --line:#e2e8ef; --accent:#194e72; --accent2:#2b6891;
+  --ok:#1f9d63; --warn:#c77a0a; --bad:#cf3b3b; --chip:#eef2f7; --shadow:0 1px 2px rgba(20,40,60,.06),0 6px 20px rgba(20,40,60,.05);
+}
+@media (prefers-color-scheme:dark){
+  :root{--bg:#10171f; --panel:#18222d; --ink:#e7edf3; --muted:#92a0ae; --line:#26323f; --accent:#5aa6d8; --accent2:#7bbbe4; --chip:#202c39; --shadow:none}
+}
+*{box-sizing:border-box}
+html,body{margin:0;height:100%}
+body{font:14px/1.45 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;background:var(--bg);color:var(--ink)}
+button,input,select{font:inherit;color:inherit}
+button{cursor:pointer;border:1px solid var(--line);background:var(--panel);border-radius:8px;padding:7px 12px;transition:.15s}
+button:hover:not(:disabled){border-color:var(--accent2)}
+button:disabled{opacity:.45;cursor:default}
+button.primary{background:var(--accent);border-color:var(--accent);color:#fff;font-weight:600}
+button.primary:hover:not(:disabled){filter:brightness(1.1)}
+button.ghost{border-color:transparent;background:transparent;color:var(--muted)}
+button.ghost:hover:not(:disabled){color:var(--ink);background:var(--chip)}
+input,select{border:1px solid var(--line);background:var(--panel);border-radius:8px;padding:7px 9px;width:100%}
+input:focus,select:focus,button:focus-visible{outline:2px solid var(--accent2);outline-offset:1px}
+
+.top{display:flex;gap:18px;align-items:center;padding:12px 20px;background:var(--panel);border-bottom:1px solid var(--line);position:sticky;top:0;z-index:5;flex-wrap:wrap}
+.brand{font-size:16px;display:flex;align-items:center;gap:10px;white-space:nowrap}
+.brand .logo{width:30px;height:30px;border-radius:8px;background:linear-gradient(135deg,var(--accent),var(--accent2));color:#fff;display:grid;place-items:center;font-size:13px}
+.out{display:flex;gap:6px;align-items:center;flex:1;min-width:280px;max-width:560px}
+.out label{color:var(--muted);white-space:nowrap;font-size:12px}
+.top .actions{display:flex;gap:8px;margin-left:auto}
+
+main{display:grid;grid-template-columns:minmax(0,1fr) 400px;gap:18px;padding:18px 20px;max-width:1500px;margin:0 auto;align-items:start}
+@media (max-width:1000px){main{grid-template-columns:1fr}}
+
+.drop{border:2px dashed var(--line);border-radius:14px;background:var(--panel);padding:26px;text-align:center;transition:.15s}
+.drop.over{border-color:var(--accent2);background:color-mix(in srgb,var(--accent2) 8%,var(--panel))}
+.drop h2{margin:0 0 4px;font-size:17px}
+.drop p{margin:0 0 14px;color:var(--muted)}
+.drop .btns{display:flex;gap:8px;justify-content:center;flex-wrap:wrap}
+.upbar{height:6px;border-radius:4px;background:var(--chip);margin-top:14px;overflow:hidden;display:none}
+.upbar i{display:block;height:100%;width:0;background:var(--accent2);transition:width .2s}
+.scan{display:flex;gap:8px;margin:10px 0 18px;align-items:center}
+.scan label{display:flex;gap:6px;align-items:center;white-space:nowrap;color:var(--muted);font-size:13px}
+.scan input[type=checkbox]{width:auto}
+
+.summary{color:var(--muted);font-size:13px;margin:0 2px 10px;display:flex;justify-content:space-between}
+.job{display:grid;grid-template-columns:168px 1fr auto;gap:14px;background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:12px;margin-bottom:10px;box-shadow:var(--shadow);cursor:pointer}
+.job.sel{outline:2px solid var(--accent2)}
+.thumb{width:168px;aspect-ratio:16/9;border-radius:8px;background:var(--chip);overflow:hidden;position:relative}
+.thumb img{width:100%;height:100%;object-fit:cover;display:block}
+.job .body{min-width:0}
+.job .title{font-weight:650;font-size:15px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.job .file{color:var(--muted);font-size:12px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.chips{display:flex;gap:6px;flex-wrap:wrap;margin:8px 0}
+.chip{background:var(--chip);border-radius:999px;padding:2px 9px;font-size:12px;color:var(--muted)}
+.chip.warn{background:color-mix(in srgb,var(--warn) 16%,transparent);color:var(--warn)}
+.chip.ok{background:color-mix(in srgb,var(--ok) 16%,transparent);color:var(--ok)}
+.chip.bad{background:color-mix(in srgb,var(--bad) 16%,transparent);color:var(--bad)}
+.bar{height:7px;background:var(--chip);border-radius:5px;overflow:hidden}
+.bar i{display:block;height:100%;width:0;background:var(--accent2);transition:width .4s}
+.bar.done i{background:var(--ok)} .bar.error i{background:var(--bad)}
+.status{font-size:12px;color:var(--muted);margin-top:5px;display:flex;gap:10px;flex-wrap:wrap}
+.job .side{display:flex;flex-direction:column;gap:6px;align-items:stretch;min-width:104px}
+.empty{text-align:center;color:var(--muted);padding:40px 10px}
+
+.card{background:var(--panel);border:1px solid var(--line);border-radius:14px;box-shadow:var(--shadow);overflow:hidden}
+.tabs{display:flex;border-bottom:1px solid var(--line)}
+.tabs button{flex:1;border:0;border-radius:0;background:transparent;padding:11px;color:var(--muted);border-bottom:2px solid transparent}
+.tabs button.on{color:var(--ink);border-bottom-color:var(--accent2);font-weight:600}
+.insp{padding:14px;display:flex;flex-direction:column;gap:12px}
+.pv{position:relative;border-radius:10px;overflow:hidden;background:var(--chip);aspect-ratio:16/9}
+.pv img{width:100%;height:100%;object-fit:contain;display:block}
+.pv .spin{position:absolute;inset:0;display:none;place-items:center;background:rgba(0,0,0,.18);color:#fff}
+.pv.loading .spin{display:grid}
+.scrub{display:flex;gap:8px;align-items:center}
+.scrub input[type=range]{padding:0;border:0;accent-color:var(--accent2)}
+.scrub span{font-variant-numeric:tabular-nums;min-width:96px;text-align:right;color:var(--muted);font-size:12px}
+.grid{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.f label{display:block;font-size:12px;color:var(--muted);margin-bottom:3px}
+.f.full{grid-column:1/-1}
+.hint{font-size:12px;color:var(--muted)}
+.miss{border:1px solid color-mix(in srgb,var(--warn) 50%,var(--line));background:color-mix(in srgb,var(--warn) 7%,transparent);border-radius:10px;padding:10px}
+.miss h4{margin:0 0 6px;font-size:13px;color:var(--warn)}
+.miss .row{display:flex;gap:8px;align-items:center;padding:4px 0;border-top:1px dashed var(--line)}
+.miss .row:first-of-type{border-top:0}
+.miss .row code{flex:1;font-size:12px;word-break:break-all}
+.errbox{background:color-mix(in srgb,var(--bad) 10%,transparent);color:var(--bad);border-radius:8px;padding:8px 10px;font-size:12px;word-break:break-word}
+dialog{border:0;border-radius:14px;padding:0;background:#000;max-width:min(92vw,1200px);width:100%}
+dialog::backdrop{background:rgba(0,0,0,.6)}
+dialog video{display:block;width:100%}
+dialog .x{position:absolute;right:8px;top:8px;background:rgba(0,0,0,.55);color:#fff;border:0}
+#toast{position:fixed;left:50%;bottom:22px;transform:translateX(-50%);background:var(--ink);color:var(--bg);padding:9px 16px;border-radius:10px;opacity:0;pointer-events:none;transition:.25s;z-index:20;max-width:80vw}
+#toast.on{opacity:1}
+[dir=auto]{unicode-bidi:plaintext}
+</style>
+</head>
+<body>
+<header class="top">
+  <div class="brand"><span class="logo">▶</span><span>HTML → MP4 <b>Studio</b></span></div>
+  <div class="out">
+    <label for="outDir">Save videos to</label>
+    <input id="outDir" spellcheck="false">
+    <button id="outSave">Set</button>
+    <button id="outOpen" title="Open the folder (when running on this computer)">Open</button>
+  </div>
+  <div class="actions">
+    <button id="btnClear" class="ghost">Clear finished</button>
+    <button id="btnStop">Stop all</button>
+    <button id="btnAll" class="primary">Render all ready</button>
+  </div>
+</header>
+
+<main>
+  <section>
+    <div id="drop" class="drop">
+      <h2>Drop HTML files or a whole folder here</h2>
+      <p>Images, fonts and other files that sit next to your pages are kept together so everything loads.</p>
+      <div class="btns">
+        <button id="pickFiles" class="primary">Choose files…</button>
+        <button id="pickDir">Choose folder…</button>
+      </div>
+      <div class="upbar" id="upbar"><i></i></div>
+      <input id="fileIn" type="file" multiple hidden>
+      <input id="dirIn" type="file" webkitdirectory multiple hidden>
+    </div>
+    <div class="scan">
+      <input id="scanPath" placeholder="…or type a folder / file path on this computer" spellcheck="false">
+      <label><input type="checkbox" id="scanRec"> subfolders</label>
+      <button id="scanGo">Add</button>
+    </div>
+    <div class="summary"><span id="sumL"></span><span id="sumR"></span></div>
+    <div id="queue"></div>
+  </section>
+
+  <aside class="card">
+    <div class="tabs"><button id="tabSel" class="on">Selected file</button><button id="tabDef">Defaults</button></div>
+    <div id="insp" class="insp"></div>
+  </aside>
+</main>
+
+<dialog id="player"><button class="x" id="playerX">✕</button><video id="vid" controls></video></dialog>
+<div id="toast"></div>
+
+<script>
+const $ = s => document.querySelector(s);
+const el = (h) => { const t = document.createElement('template'); t.innerHTML = h.trim(); return t.content.firstChild; };
+const esc = s => String(s ?? '').replace(/[&<>"]/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+const S = { jobs: [], cfg: null, sel: null, tab: 'sel', thumbs: {}, thumbQ: [], thumbBusy: false, lastSpeed: 0, inspKey: '' };
+
+/* ---------- helpers ---------- */
+function toast(msg, ms = 3200) { const t = $('#toast'); t.textContent = msg; t.classList.add('on'); clearTimeout(t._h); t._h = setTimeout(() => t.classList.remove('on'), ms); }
+async function api(path, method = 'GET', body) {
+  const opt = { method, headers: {} };
+  if (body instanceof FormData) opt.body = body;
+  else if (body !== undefined) { opt.headers['Content-Type'] = 'application/json'; opt.body = JSON.stringify(body); }
+  const r = await fetch('/api' + path, opt);
+  let d = {}; try { d = await r.json(); } catch {}
+  if (!r.ok) { toast(d.error || ('Request failed (' + r.status + ')')); throw new Error(d.error || r.status); }
+  return d;
+}
+const mmss = s => { s = Math.max(0, Math.round(s)); return Math.floor(s / 60) + ':' + String(s % 60).padStart(2, '0'); };
+const dur = j => { const i = j.info; if (!i || !i.duration) return 0; return (j.settings.end || i.duration) - (j.settings.start || 0); };
+const sel = () => S.jobs.find(j => j.id === S.sel);
+const BUSY = j => ['rendering', 'finishing', 'queued'].includes(j.status);
+
+/* ---------- upload ---------- */
+async function upload(items) {
+  if (!items.length) return;
+  const fd = new FormData();
+  items.forEach(({ file, path }) => { fd.append('files', file, file.name); fd.append('paths', path || file.name); });
+  const bar = $('#upbar'), fill = bar.firstElementChild; bar.style.display = 'block'; fill.style.width = '0';
+  await new Promise(res => {
+    const x = new XMLHttpRequest(); x.open('POST', '/api/upload');
+    x.upload.onprogress = e => { if (e.lengthComputable) fill.style.width = (e.loaded / e.total * 100) + '%'; };
+    x.onload = () => {
+      let d = {}; try { d = JSON.parse(x.responseText); } catch {}
+      if (x.status >= 300) toast(d.error || 'Upload failed');
+      else { toast(`Added ${d.jobs.length} file${d.jobs.length > 1 ? 's' : ''}`); if (!S.sel && d.jobs[0]) S.sel = d.jobs[0].id; }
+      res();
+    };
+    x.onerror = () => { toast('Upload failed'); res(); };
+    x.send(fd);
+  });
+  setTimeout(() => { bar.style.display = 'none'; }, 400);
+  await refresh();
+}
+async function walk(entry, base, out) {
+  if (entry.name.startsWith('.')) return;
+  if (entry.isFile) { const f = await new Promise((r, j) => entry.file(r, j)); out.push({ file: f, path: base + entry.name }); }
+  else if (entry.isDirectory) {
+    const rd = entry.createReader(); const all = [];
+    for (;;) { const b = await new Promise((r, j) => rd.readEntries(r, j)); if (!b.length) break; all.push(...b); }
+    for (const c of all) await walk(c, base + entry.name + '/', out);
+  }
+}
+const drop = $('#drop');
+['dragenter', 'dragover'].forEach(e => drop.addEventListener(e, ev => { ev.preventDefault(); drop.classList.add('over'); }));
+['dragleave', 'drop'].forEach(e => drop.addEventListener(e, ev => { ev.preventDefault(); drop.classList.remove('over'); }));
+drop.addEventListener('drop', async ev => {
+  const out = [], its = [...ev.dataTransfer.items].map(i => i.webkitGetAsEntry && i.webkitGetAsEntry());
+  if (its.every(Boolean) && its.length) { for (const e of its) await walk(e, '', out); }
+  else [...ev.dataTransfer.files].forEach(f => out.push({ file: f, path: f.name }));
+  upload(out);
+});
+$('#pickFiles').onclick = () => $('#fileIn').click();
+$('#pickDir').onclick = () => $('#dirIn').click();
+$('#fileIn').onchange = e => { upload([...e.target.files].map(f => ({ file: f, path: f.name }))); e.target.value = ''; };
+$('#dirIn').onchange = e => { upload([...e.target.files].filter(f => !f.name.startsWith('.')).map(f => ({ file: f, path: f.webkitRelativePath || f.name }))); e.target.value = ''; };
+$('#scanGo').onclick = async () => {
+  const path = $('#scanPath').value.trim(); if (!path) return;
+  const d = await api('/scan', 'POST', { path, recursive: $('#scanRec').checked });
+  toast(`Added ${d.jobs.length} file${d.jobs.length > 1 ? 's' : ''}`); if (!S.sel) S.sel = d.jobs[0].id; refresh();
+};
+$('#scanPath').addEventListener('keydown', e => { if (e.key === 'Enter') $('#scanGo').click(); });
+
+/* ---------- header actions ---------- */
+$('#outSave').onclick = async () => { S.cfg = await api('/config', 'POST', { output_dir: $('#outDir').value.trim() }); toast('Output folder saved'); };
+$('#outOpen').onclick = async () => { const d = await api('/reveal', 'POST'); toast('Output folder: ' + d.path, 5000); };
+$('#btnAll').onclick = async () => { const d = await api('/jobs/start_all', 'POST'); toast(d.started ? `Rendering ${d.started} file${d.started > 1 ? 's' : ''}` : 'Nothing ready to render'); refresh(); };
+$('#btnStop').onclick = async () => { await api('/jobs/cancel_all', 'POST'); refresh(); };
+$('#btnClear').onclick = async () => { await api('/jobs/clear_finished', 'POST'); refresh(); };
+
+/* ---------- queue ---------- */
+const LABEL = { probing: 'Analysing…', ready: 'Ready', queued: 'Waiting in queue', rendering: 'Rendering', finishing: 'Finalising', done: 'Done', error: 'Failed', cancelled: 'Cancelled' };
+function thumbFor(j) {
+  const key = j.id + ':' + j.rev;
+  if (S.thumbs[key]) return S.thumbs[key];
+  if (j.info && j.info.duration && !S.thumbQ.includes(key)) { S.thumbQ.push(key); pumpThumbs(); }
+  return '';
+}
+function pumpThumbs() {
+  if (S.thumbBusy || !S.thumbQ.length) return;
+  S.thumbBusy = true; const key = S.thumbQ.shift(); const [id, rev] = key.split(':'); const j = S.jobs.find(x => x.id === id);
+  if (!j) { S.thumbBusy = false; return pumpThumbs(); }
+  const t = Math.min(j.info.duration * 0.12, j.info.duration - 0.1);
+  const im = new Image();
+  im.onload = im.onerror = () => { if (im.naturalWidth) S.thumbs[key] = im.src; S.thumbBusy = false; renderQueue(); pumpThumbs(); };
+  im.src = `/api/jobs/${id}/frame?t=${t.toFixed(2)}&rev=${rev}&_=${Date.now()}`;
+}
+function card(j) {
+  const i = j.info || {}, s = j.settings, pct = j.total ? Math.min(100, j.done / j.total * 100) : 0;
+  const chips = [];
+  if (i.mode) chips.push(`<span class="chip" title="${i.mode === 'seek' ? 'Page timeline detected — frame-exact capture' : 'Virtual clock — works with any animated page'}">${i.mode === 'seek' ? 'Exact timeline' : 'Virtual clock'}</span>`);
+  if (i.duration) chips.push(`<span class="chip">${mmss(dur(j))} · ${s.fps} fps · ${s.resolution}</span>`);
+  if (j.missing && j.missing.length) chips.push(`<span class="chip warn">${j.missing.length} missing file${j.missing.length > 1 ? 's' : ''}</span>`);
+  if (i.errors && i.errors.length) chips.push(`<span class="chip warn">page errors</span>`);
+  let status = `<span>${LABEL[j.status] || j.status}</span>`;
+  if (j.status === 'rendering') status += `<span>${Math.round(pct)}% · ${j.fps_speed} fps${j.eta ? ' · ~' + mmss(j.eta) + ' left' : ''}</span>`;
+  if (j.status === 'done') status += `<span>${j.result.seconds}s to render · ${mmss(j.result.video_seconds)} video</span>`;
+  if (j.status === 'error') status += `<span style="color:var(--bad)">${esc(j.error).slice(0, 140)}</span>`;
+  const can = j.status === 'ready' || j.status === 'cancelled' || j.status === 'error' || j.status === 'done';
+  const btns = [];
+  if (BUSY(j)) btns.push(`<button data-a="cancel">Stop</button>`);
+  else if (can) btns.push(`<button class="primary" data-a="start">${j.status === 'done' ? 'Render again' : 'Render'}</button>`);
+  if (j.has_output) btns.push(`<button data-a="play">▶ Play</button><button data-a="dl">Download</button>`);
+  btns.push(`<button class="ghost" data-a="rm">Remove</button>`);
+  const th = thumbFor(j);
+  const e = el(`<div class="job ${j.id === S.sel ? 'sel' : ''}" data-id="${j.id}">
+    <div class="thumb">${th ? `<img src="${th}">` : ''}</div>
+    <div class="body">
+      <div class="title" dir="auto">${esc(j.name)}</div>
+      <div class="file" dir="auto">${esc(j.file)}</div>
+      <div class="chips">${chips.join('')}</div>
+      <div class="bar ${j.status}"><i style="width:${j.status === 'done' ? 100 : pct}%"></i></div>
+      <div class="status">${status}</div>
+    </div>
+    <div class="side">${btns.join('')}</div></div>`);
+  return e;
+}
+function renderQueue() {
+  const q = $('#queue'); q.innerHTML = '';
+  if (!S.jobs.length) q.append(el(`<div class="empty">No files yet. Drop some HTML above to get started.</div>`));
+  S.jobs.forEach(j => q.append(card(j)));
+  const act = S.jobs.filter(j => BUSY(j)).length, done = S.jobs.filter(j => j.status === 'done').length, ready = S.jobs.filter(j => j.status === 'ready').length;
+  $('#sumL').textContent = `${S.jobs.length} file${S.jobs.length === 1 ? '' : 's'} · ${ready} ready · ${act} active · ${done} done`;
+  const todo = S.jobs.filter(j => ['ready', 'queued', 'rendering'].includes(j.status));
+  const frames = todo.reduce((a, j) => a + (j.total - (j.status === 'rendering' ? j.done : 0)), 0);
+  S.lastSpeed = S.jobs.filter(j => j.result && j.result.seconds).map(j => j.result.frames / j.result.seconds).pop() || S.lastSpeed;
+  $('#sumR').textContent = frames && S.lastSpeed ? `Estimated ~${mmss(frames / S.lastSpeed)} for what's left (at your last measured speed)` : '';
+}
+$('#queue').addEventListener('click', async e => {
+  const c = e.target.closest('.job'); if (!c) return;
+  const id = c.dataset.id, a = e.target.closest('button')?.dataset.a;
+  if (!a) { S.sel = id; S.tab = 'sel'; renderQueue(); renderInsp(true); return; }
+  e.stopPropagation();
+  if (a === 'start') await api(`/jobs/${id}/start`, 'POST');
+  if (a === 'cancel') await api(`/jobs/${id}/cancel`, 'POST');
+  if (a === 'rm') { await api(`/jobs/${id}`, 'DELETE'); if (S.sel === id) S.sel = null; }
+  if (a === 'play') { $('#vid').src = `/api/jobs/${id}/video`; $('#player').showModal(); $('#vid').play(); }
+  if (a === 'dl') location.href = `/api/jobs/${id}/download`;
+  refresh();
+});
+$('#playerX').onclick = () => { $('#vid').pause(); $('#player').close(); };
+$('#player').addEventListener('click', e => { if (e.target.id === 'player') $('#playerX').click(); });
+
+/* ---------- inspector ---------- */
+const FIELDS = (cfg) => [
+  { k: 'resolution', label: 'Resolution', type: 'select', opts: Object.entries(cfg.resolutions).map(([v, l]) => [v, `${v} — ${l}`]) },
+  { k: 'fps', label: 'Frame rate', type: 'select', opts: [24, 25, 30, 50, 60].map(v => [v, v + ' fps']) },
+  { k: 'quality', label: 'Quality', type: 'select', opts: cfg.qualities.map(v => [v, v[0].toUpperCase() + v.slice(1)]) },
+  { k: 'workers', label: 'Parallel browsers', type: 'number', min: 1, max: 8, hint: `This computer has ${cfg.cpu_count} CPU cores` },
+  { k: 'start', label: 'Start at (s)', type: 'number', min: 0, step: 0.5 },
+  { k: 'end', label: 'End at (s)', type: 'number', min: 0, step: 0.5, ph: 'whole video' },
+  { k: 'mode', label: 'Capture mode', type: 'select', full: true, opts: [['auto', 'Auto-detect (recommended)'], ['seek', 'Exact timeline (page exposes render(T))'], ['clock', 'Virtual clock (any animated page)']] },
+];
+function form(values, onChange, cfg, extra = '') {
+  const root = el(`<div class="grid"></div>`);
+  FIELDS(cfg).forEach(f => {
+    const w = el(`<div class="f ${f.full ? 'full' : ''}"><label>${f.label}</label></div>`);
+    let inp;
+    if (f.type === 'select') { inp = el(`<select>${f.opts.map(([v, l]) => `<option value="${v}">${l}</option>`).join('')}</select>`); inp.value = values[f.k]; }
+    else { inp = el(`<input type="number" ${f.min != null ? `min="${f.min}"` : ''} ${f.max ? `max="${f.max}"` : ''} step="${f.step || 1}" placeholder="${f.ph || ''}">`); inp.value = values[f.k] ?? ''; }
+    let h; inp.addEventListener('change', () => { clearTimeout(h); h = setTimeout(() => onChange({ [f.k]: f.type === 'number' ? (inp.value === '' ? null : +inp.value) : (f.k === 'fps' ? +inp.value : inp.value) }), 120); });
+    w.append(inp); if (f.hint) w.append(el(`<div class="hint">${f.hint}</div>`)); root.append(w);
+  });
+  // audio
+  const aw = el(`<div class="f full"><label>Background audio (optional — loops and fades out)</label>
+    <div style="display:flex;gap:6px"><input readonly placeholder="No audio" value="${esc((values.audio || '').split(/[\\/]/).pop().replace(/^[0-9a-f]{6}-/, ''))}">
+    <button type="button">Choose…</button><button type="button" class="ghost">Clear</button></div><input type="file" accept="audio/*" hidden></div>`);
+  const [btnPick, btnClr] = aw.querySelectorAll('button'), fi = aw.querySelector('input[type=file]');
+  btnPick.onclick = () => fi.click(); btnClr.onclick = () => onChange({ audio: null });
+  fi.onchange = async () => { const fd = new FormData(); fd.append('file', fi.files[0]); const d = await api('/audio', 'POST', fd); onChange({ audio: d.path }); };
+  root.append(aw);
+  return root;
+}
+function renderInsp(force) {
+  const j = sel(); const box = $('#insp');
+  $('#tabSel').classList.toggle('on', S.tab === 'sel'); $('#tabDef').classList.toggle('on', S.tab === 'def');
+  const key = S.tab + '|' + (j ? j.id + '|' + (['probing', 'ready', 'done', 'error', 'cancelled'].includes(j.status) ? 'idle' : 'busy') + '|' + j.rev + '|' + (j.missing || []).length : '');
+  if (!force && key === S.inspKey) return; S.inspKey = key; box.innerHTML = '';
+  if (S.tab === 'def') {
+    box.append(el(`<div class="hint">Settings applied to every file you add from now on.</div>`));
+    box.append(form(S.cfg.defaults, async p => { S.cfg = await api('/config', 'POST', { defaults: p }); renderInsp(true); }, S.cfg));
+    const b = el(`<button>Apply to all files that aren't rendering</button>`);
+    b.onclick = async () => { const d = S.cfg.defaults; for (const x of S.jobs.filter(x => !BUSY(x))) await api(`/jobs/${x.id}`, 'PATCH', { settings: { ...d, end: x.settings.end, start: x.settings.start } }); toast('Applied'); refresh(); };
+    box.append(b); return;
+  }
+  if (!j) { box.append(el(`<div class="empty">Select a file in the queue to preview it and change its settings.</div>`)); return; }
+  if (j.status === 'probing' && !j.info.duration) { box.append(el(`<div class="empty">Analysing the page…</div>`)); return; }
+  const d = j.info.duration || 0;
+  const pv = el(`<div class="pv loading"><img alt=""><div class="spin">Rendering frame…</div></div>`); box.append(pv);
+  const sc = el(`<div class="scrub"><input type="range" min="0" max="${d}" step="0.1" value="${(j.settings.start || 0) > 0 ? Math.min(j.settings.start, d) : +(d * 0.12).toFixed(1)}"><span></span></div>`); box.append(sc);
+  const rng = sc.querySelector('input'), lbl = sc.querySelector('span'), img = pv.querySelector('img'); let h;
+  const show = () => { lbl.textContent = `${mmss(rng.value)} / ${mmss(d)}`; clearTimeout(h); h = setTimeout(() => { pv.classList.add('loading'); img.src = `/api/jobs/${j.id}/frame?t=${rng.value}&rev=${j.rev}&_=${Date.now()}`; }, 140); };
+  img.onload = img.onerror = () => pv.classList.remove('loading');
+  rng.oninput = show; show();
+  box.append(el(`<div class="hint">Page timeline: ${mmss(d)} (${j.info.detected_from}). ${j.info.mode === 'clock' ? 'Set “End at” if the real length differs.' : ''}</div>`));
+  if (j.missing && j.missing.length) {
+    const m = el(`<div class="miss"><h4>${j.missing.length} file${j.missing.length > 1 ? 's' : ''} the page asks for ${j.missing.length > 1 ? 'were' : 'was'} not found</h4>
+      <div class="hint" style="margin-bottom:6px">Pick a file for each one (it is saved under the exact name the page expects), or render as-is and the page will use its fallback.</div></div>`);
+    j.missing.forEach(name => {
+      const row = el(`<div class="row"><code dir="auto">${esc(name)}</code><button type="button">Choose…</button><input type="file" hidden></div>`);
+      const fi = row.querySelector('input'); row.querySelector('button').onclick = () => fi.click();
+      fi.onchange = async () => { const fd = new FormData(); fd.append('files', fi.files[0]); fd.append('names', name); await api(`/jobs/${j.id}/assets`, 'POST', fd); toast('File added'); refresh(true); };
+      m.append(row);
+    });
+    box.append(m);
+  }
+  if (j.info.errors && j.info.errors.length) box.append(el(`<div class="errbox"><b>Page reported errors:</b><br>${j.info.errors.map(esc).join('<br>')}</div>`));
+  box.append(el(`<div class="f"><label>Output file name</label><input id="nm" dir="auto" value="${esc(j.name)}"></div>`));
+  $('#nm').addEventListener('change', async e => { await api(`/jobs/${j.id}`, 'PATCH', { name: e.target.value }); refresh(); });
+  if (BUSY(j)) box.append(el(`<div class="hint">Settings are locked while this file is rendering.</div>`));
+  const f = form(j.settings, async p => { await api(`/jobs/${j.id}`, 'PATCH', { settings: p }); refresh(true); }, S.cfg);
+  if (BUSY(j)) f.querySelectorAll('input,select,button').forEach(x => x.disabled = true);
+  box.append(f);
+  if (j.status === 'done' && j.result.output) box.append(el(`<div class="hint">Saved to <code dir="ltr">${esc(j.result.output)}</code></div>`));
+}
+$('#tabSel').onclick = () => { S.tab = 'sel'; renderInsp(true); };
+$('#tabDef').onclick = () => { S.tab = 'def'; renderInsp(true); };
+
+/* ---------- polling ---------- */
+async function refresh(forceInsp) {
+  try {
+    const d = await api('/jobs');
+    S.jobs = d.jobs;
+    if (S.sel && !sel()) S.sel = null;
+    if (!S.sel && S.jobs.length) S.sel = S.jobs[0].id;
+    renderQueue(); renderInsp(forceInsp === true);
+  } catch {}
+}
+(async () => {
+  S.cfg = await api('/config');
+  $('#outDir').value = S.cfg.output_dir;
+  if (!S.cfg.ffmpeg) toast('ffmpeg was not found on this computer — install it to enable rendering', 9000);
+  await refresh(true);
+  setInterval(refresh, 800);
+})();
+</script>
+</body>
+</html>
